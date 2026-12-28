@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>روزیار</title>
+<meta name="claude:search" content="روزیار یک دستیار روزانه فارسی برای موبایل است. دخل و خرج و بودجه ماهانه، برنامه روزانه، یادداشت، لیست خرید و لیست کارها را ثبت می‌کند. A Persian daily planner, budget tracker, notes, shopping and to-do app.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#17201d;--mute:#68756f;--line:#e1e7e4;--acc:#0f766e;--on:#fff;--in:#15803d;--out:#c2410c}
+@media(prefers-color-scheme:dark){:root{--bg:#101513;--card:#19201d;--ink:#e8eeeb;--mute:#93a29b;--line:#2b3531;--acc:#2dd4bf;--on:#06211d;--in:#4ade80;--out:#fb923c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 Vazirmatn,Tahoma,sans-serif}
+main{max-width:520px;margin:auto;padding:14px 14px 90px}h1{margin:0;font-size:22px}h2{font-size:16px;margin:18px 0 6px}
+.mute{color:var(--mute);font-size:13px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px}
+input,select,textarea,button{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 10px;min-width:0}
+input,select,textarea{width:100%;font-size:16px}button{cursor:pointer}.pri{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:600}
+form{display:grid;gap:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row .t{flex:1;overflow-wrap:anywhere;white-space:pre-wrap}
+.row input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}.done .t{text-decoration:line-through;color:var(--mute)}
+.del{border:0;background:none;color:var(--mute)}.del.ask{color:var(--out);font-weight:800}
+.big{font-size:24px;font-weight:800}.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;color:var(--mute);font-size:13px;padding:12px 2px}nav button.on{color:var(--acc);font-weight:800}
+section{display:none}section.on{display:block}.nv{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+#msg{position:fixed;bottom:72px;inset-inline:14px;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:10px;display:none}
+body{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+main{padding:calc(14px + env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+input,select,button{min-height:44px}input,textarea{-webkit-appearance:none;appearance:none}input[type=checkbox]{-webkit-appearance:auto;appearance:auto;min-height:22px}
+.del{min-width:44px}button{touch-action:manipulation}
+nav button{display:flex;flex-direction:column;align-items:center;padding:6px 2px;line-height:1.5;font-size:12px}nav button span{font-size:20px}
+#alarm{display:none;width:100%;text-align:right;margin-top:10px;border:2px solid var(--acc);border-radius:16px;font-weight:600}
+#alarm.near{border-color:var(--out);color:var(--out)}
+#msg{bottom:calc(80px + env(safe-area-inset-bottom))}
+</style>
+</head>
+<body>
+<main>
+<h1>روزیار</h1><div class="mute" id="today"></div><div class="mute" id="status">در حال بارگذاری…</div>
+<button id="alarm" type="button"></button>
+
+<section id="s-money">
+<div class="card"><div class="mute">مانده این ماه (تومان)</div><div class="big" id="bal"></div>
+<div class="two"><div style="color:var(--in)">دخل: <b id="inc"></b></div><div style="color:var(--out)">خرج: <b id="exp"></b></div></div>
+<div class="bar"><i id="bbar"></i></div><div class="mute" id="btxt"></div></div>
+<form class="card" data-add="tx"><div class="two"><select name="type" id="f-type"><option value="out">خرج</option><option value="in">دخل</option></select><input name="amount" id="f-am" inputmode="numeric" placeholder="مبلغ (تومان)" required></div>
+<input name="text" id="f-tx" placeholder="بابت چی؟" required><button class="pri">ثبت</button></form>
+<form class="card two" id="bform"><input id="f-bud" inputmode="numeric" placeholder="بودجه خرج ماهانه"><button>ذخیره بودجه</button></form>
+<h2>تراکنش‌های این ماه</h2><div class="card" id="l-tx"></div>
+</section>
+
+<section id="s-plan">
+<div class="nv"><button id="prev">روز قبل</button><b id="day"></b><button id="next">روز بعد</button></div>
+<form class="card" data-add="plan"><div class="two"><input type="time" name="time" id="f-time" required><button class="pri">افزودن</button></div><input name="text" id="f-plan" placeholder="برنامه‌ات چیه؟" required></form>
+<div class="card" id="l-plan"></div>
+</section>
+
+<section id="s-tasks">
+<h2>کارهای من</h2><form class="card" data-add="tasks"><input name="text" id="f-task" placeholder="کار جدید" required><button class="pri">افزودن</button></form>
+<div class="card" id="l-tasks"></div>
+</section>
+
+<section id="s-exams">
+<h2>امتحان‌ها</h2><form class="card" data-add="exams"><input name="text" id="f-exam" placeholder="اسم درس" required>
+<select name="date" id="f-edate" aria-label="تاریخ امتحان"></select>
+<input name="guess" id="f-guess" inputmode="decimal" placeholder="نمره حدسی از ۲۰ (اختیاری)"><button class="pri">افزودن امتحان</button></form>
+<div class="card" id="s-avg"></div><div class="card" id="l-exams"></div>
+</section>
+
+<section id="s-notes">
+<h2>لیست خرید</h2><form class="card" data-add="shop"><input name="text" id="f-shop" placeholder="چی باید بخری؟" required><button class="pri">افزودن</button></form>
+<div class="card" id="l-shop"></div>
+<h2>یادداشت‌ها</h2><form class="card" data-add="notes"><textarea name="text" id="f-note" rows="3" placeholder="یادداشت جدید" required></textarea><button class="pri">ذخیره</button></form>
+<div class="card" id="l-notes"></div>
+</section>
+</main>
+<div id="msg" role="status"></div>
+<nav><button data-tab="money"><span aria-hidden="true">💰</span>دخل‌وخرج</button><button data-tab="plan"><span aria-hidden="true">🗓️</span>برنامه</button><button data-tab="tasks"><span aria-hidden="true">✅</span>کارها</button><button data-tab="exams"><span aria-hidden="true">🎓</span>امتحان</button><button data-tab="notes"><span aria-hidden="true">📝</span>یادداشت و خرید</button></nav>
+<script>
+const $=s=>document.querySelector(s),fa=n=>Number(n).toLocaleString('fa-IR');
+const num=s=>Number(String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d]/g,''));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const full=d=>d.toLocaleDateString('fa-IR-u-ca-persian',{weekday:'long',day:'numeric',month:'long'});
+const month=d=>d.toLocaleDateString('fa-IR-u-ca-persian',{year:'numeric',month:'long'});
+const data={tx:[],plan:[],tasks:[],shop:[],notes:[],exams:[],meta:[]};
+let day=new Date(),store=null,tab='money';
+function toast(t){const m=$('#msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',3500)}
+const fail=()=>toast('ذخیره نشد؛ اینترنت را بررسی کن و دوباره امتحان کن.');
+function row(k,x){const r=document.createElement('div');r.className='row'+(x.done?' done':'');
+ if(k==='tasks'||k==='shop'||k==='plan'){const c=document.createElement('input');c.type='checkbox';c.checked=!!x.done;c.setAttribute('aria-label','انجام شد');c.onchange=()=>store.put(k,x.id,{...x,done:c.checked}).catch(fail);r.append(c)}
+ const t=document.createElement('span');t.className='t';
+ t.textContent=k==='plan'?x.time.replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d])+'  '+x.text:x.text;r.append(t);
+ if(k==='tx'){const a=document.createElement('b');a.textContent=(x.type==='in'?'+ ':'− ')+fa(x.amount);a.style.color=x.type==='in'?'var(--in)':'var(--out)';r.append(a)}
+ const d=document.createElement('button');d.className='del';d.textContent='✕';d.setAttribute('aria-label','حذف');
+ d.onclick=()=>{if(d.classList.contains('ask'))store.del(k,x.id).catch(fail);else{d.classList.add('ask');d.textContent='حذف؟';setTimeout(()=>{d.classList.remove('ask');d.textContent='✕'},3000)}};
+ r.append(d);return r}
+const grade=s=>{const t=String(s??'').trim().replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\/٫,]/,'.');const n=Number(t);return t&&n>=0&&n<=20?n:null};
+function examRow(x){const r=row('exams',x),d=new Date(x.date+'T00:00'),now=new Date();now.setHours(0,0,0,0);const left=Math.round((d-now)/864e5);
+ const t=r.querySelector('.t');t.textContent=x.text+'\n'+full(d)+' · '+(left>0?fa(left)+' روز مانده':left<0?'برگزار شده':'امروز');
+ const g=document.createElement('input');g.style.width='72px';g.inputMode='decimal';g.placeholder='حدس';g.setAttribute('aria-label','نمره حدسی '+x.text);g.value=x.guess==null?'':fa(x.guess);
+ g.onchange=()=>{const n=grade(g.value);if(g.value.trim()&&n===null){toast('نمره باید بین ۰ تا ۲۰ باشد.');g.value=x.guess==null?'':fa(x.guess);return}store.put('exams',x.id,{...x,guess:n}).catch(fail)};
+ r.insertBefore(g,r.lastChild);return r}
+function list(k,items){const el=$('#l-'+k);el.replaceChildren(...items.map(x=>k==='exams'?examRow(x):row(k,x)));if(!items.length){el.innerHTML='<div class="mute">هنوز چیزی ثبت نشده.</div>'}}
+function render(){
+ $('#today').textContent=full(new Date());$('#day').textContent=full(day);
+ const m=month(new Date()),tx=data.tx.filter(x=>month(new Date(x.at))===m).sort((a,b)=>b.at-a.at);
+ const sum=t=>tx.filter(x=>x.type===t).reduce((s,x)=>s+x.amount,0),i=sum('in'),o=sum('out');
+ $('#inc').textContent=fa(i);$('#exp').textContent=fa(o);$('#bal').textContent=(i<o?'منفی ':'')+fa(Math.abs(i-o));
+ const b=data.meta.find(x=>x.id==='budget')?.amount||0;
+ $('#bbar').style.width=(b?Math.min(100,o/b*100):0)+'%';$('#bbar').style.background=b&&o>b?'var(--out)':'var(--acc)';
+ $('#btxt').textContent=!b?'بودجه‌ای تعیین نشده':o>b?fa(o-b)+' تومان بیشتر از بودجه':fa(b-o)+' تومان از بودجه '+fa(b)+' باقی مانده';
+ list('tx',tx);
+ list('plan',data.plan.filter(x=>x.date===iso(day)).sort((a,b)=>a.time.localeCompare(b.time)));
+ const ex=[...data.exams].sort((a,b)=>a.date.localeCompare(b.date));list('exams',ex);
+ const nx=ex.find(x=>x.date>=iso(new Date())),al=$('#alarm');al.style.display=nx?'block':'none';
+ if(nx){const d=new Date(nx.date+'T00:00'),n=new Date();n.setHours(0,0,0,0);const l=Math.round((d-n)/864e5);al.textContent='⏰ امتحان '+nx.text+': '+(l===0?'امروز':l===1?'فردا':fa(l)+' روز مانده');al.classList.toggle('near',l<=3)}
+ const gs=ex.filter(x=>x.guess!=null);$('#s-avg').textContent=gs.length?'میانگین ساده نمره‌های حدسی: '+fa(Math.round(gs.reduce((s,x)=>s+x.guess,0)/gs.length*100)/100):'برای دیدن میانگین، نمره حدسی وارد کن.';
+ for(const k of['tasks','shop','notes'])list(k,[...data[k]].sort((a,b)=>(a.done?1:0)-(b.done?1:0)||b.at-a.at));
+}
+function show(t){tab=t;document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));scrollTo(0,0)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.tab));
+$('#alarm').onclick=()=>show('exams');
+$('#prev').onclick=()=>{day.setDate(day.getDate()-1);render()};$('#next').onclick=()=>{day.setDate(day.getDate()+1);render()};
+document.querySelectorAll('form[data-add]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(!store)return toast('کمی صبر کن…');
+ const k=f.dataset.add,v=Object.fromEntries(new FormData(f));v.text=v.text.trim();if(!v.text)return;
+ v.at=Date.now();if(k==='tx'){v.amount=num(v.amount);if(!v.amount)return toast('مبلغ را با عدد بنویس.')}
+ if(k==='plan')v.date=iso(day);
+ if(k==='exams')v.guess=grade(v.guess);
+ const id=v.at.toString(36)+Math.random().toString(36).slice(2,6),type=v.type;f.reset();if(type)$('#f-type').value=type;
+ try{await store.put(k,id,v)}catch{fail()}});
+$('#bform').onsubmit=async e=>{e.preventDefault();if(!store)return;const a=num($('#f-bud').value);try{await store.put('meta','budget',{amount:a});e.target.reset();toast('بودجه ذخیره شد.')}catch{fail()}};
+function local(){let s={};try{s=JSON.parse(localStorage.getItem('rooz')||'{}')}catch{}
+ for(const k in data)data[k]=s[k]||[];
+ const save=()=>{try{localStorage.setItem('rooz',JSON.stringify(data))}catch{fail()}render()};
+ store={put:async(k,id,v)=>{data[k]=data[k].filter(x=>x.id!==id).concat({...v,id});save()},del:async(k,id)=>{data[k]=data[k].filter(x=>x.id!==id);save()}};
+ $('#status').textContent='اطلاعات فقط روی همین دستگاه ذخیره می‌شود.';render()}
+async function boot(){
+ const db=await window.claude?.use?.('db'),user=await window.claude?.use?.('user');
+ const uid=db&&user?await user.id():null;if(!uid)return local();
+ const col=k=>db.collection('data/users/'+uid+'/lists/'+k);
+ store={put:(k,id,v)=>{const{id:_,...d}=v;return col(k).doc(id).set(d)},del:(k,id)=>col(k).doc(id).delete()};
+ $('#status').textContent='';
+ for(const k in data)col(k).onSnapshot(s=>{data[k]=s.docs.map(d=>({...d.data(),id:d.id}));render()},()=>{$('#status').textContent='خواندن اطلاعات ناموفق بود؛ صفحه را دوباره باز کن.'});
+}
+for(let i=-60;i<=270;i++){const d=new Date();d.setDate(d.getDate()+i);$('#f-edate').add(new Option(full(d),iso(d),i===0,i===0))}
+const fields=[...document.querySelectorAll('input,textarea,select')];
+window.claude?.hot?.snapshot?.(()=>({tab,v:fields.map(e=>[e.id,e.value])}));
+const start=s=>{show(s?.tab||'money');s?.v?.forEach(([i,v])=>{const e=document.getElementById(i);if(e&&v)e.value=v});render();boot().catch(local)};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>
